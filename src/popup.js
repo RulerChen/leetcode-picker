@@ -338,11 +338,21 @@ function pick() {
   if (p) openProblem(p.slug);
 }
 
+// Read by content.js on leetcode.com; kept outside the filters form so it never counts as a filter.
+function setupSettings(settings) {
+  const inputs = [...$('settings').querySelectorAll('input')];
+  for (const input of inputs) input.checked = Boolean(settings[input.name]);
+  $('settings').addEventListener('change', () => {
+    chrome.storage.local.set({ settings: Object.fromEntries(inputs.map((i) => [i.name, i.checked])) });
+  });
+}
+
 async function init() {
   // Caches written by earlier versions.
   chrome.storage.local.remove(['problems', 'companyCounts']);
-  const { filters } = await chrome.storage.local.get('filters');
+  const { filters, settings } = await chrome.storage.local.get(['filters', 'settings']);
   state.filters = { ...DEFAULT_FILTERS, ...filters };
+  setupSettings(settings ?? {});
   buildRatingScale();
   writeForm(state.filters);
   buildTopics('Loading topics…');

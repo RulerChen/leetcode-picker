@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective October 23, 2026.
+Effective December 11, 2026.
 
 LeetCode Picker runs entirely in your browser. It has no server, no analytics and no account.
 The developer receives none of your data.
@@ -16,7 +16,8 @@ The developer receives none of your data.
   It keeps the yes or no answer in `chrome.storage.local` for 5 minutes.
 - **The current tab's address.** When you pick a problem, the popup checks whether the active tab is on leetcode.com
   so it can open the problem there. The address is not stored.
-- **Your filter settings**, kept in `chrome.storage.local` so the popup reopens the way you left it.
+- **leetcode.com problem pages.** Only when you turn on a setting under the gear button, a script on leetcode.com finds the difficulty label on the problem page to hide it or to show the contest rating next to it. It reads nothing else from the page and sends nothing anywhere.
+- **Your filter and display settings**, kept in `chrome.storage.local` so the popup reopens the way you left it.
 
 All of this stays on your device. Removing the extension deletes it.
 
@@ -33,7 +34,7 @@ Nothing about you is added to these requests.
 The extension does not sell, share or transfer your data to anyone.
 The use of information received by LeetCode Picker complies with the
 [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq),
-including the Limited Use requirements: data is used only to filter and open LeetCode problems for you.
+including the Limited Use requirements: data is used only to filter and open LeetCode problems and to adjust LeetCode problem pages for you.
 
 ## Contact
 
