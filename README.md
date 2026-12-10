@@ -22,7 +22,7 @@ You can install the extension from the [Chrome Web Store](https://chromewebstore
 
 - Pick by contest rating range or by difficulty.
 - Filter by topic, company, solve status and minimum likes.
-- Settings (gear button): show the contest rating and hide the difficulty on leetcode.com problem pages.
+- Settings (gear button): show the contest rating in place of the difficulty on problem pages, and hide the difficulty on problem pages and problem lists.
 
 ## Release
 
