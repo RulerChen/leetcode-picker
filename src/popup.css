@@ -61,10 +61,30 @@ button, input, select, summary { font: inherit; color: inherit; }
 .top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 14px 16px 0;
 }
-.top h1 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+.top h1 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
+/* Gap, mode padding and a borderless gear are sized so the header fits on one line even in DejaVu Sans. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  anchor-name: --settings;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.icon-button svg { transition: rotate 250ms var(--ease-out); }
+body:has(#settings:popover-open) .icon-button { color: var(--fg); background: var(--surface); }
+body:has(#settings:popover-open) .icon-button svg { rotate: 45deg; }
 
 /* Segmented controls: equal columns, a pill slides under the checked one */
 .seg {
@@ -106,6 +126,7 @@ button, input, select, summary { font: inherit; color: inherit; }
 .seg label:has(:checked) { color: var(--fg); }
 .seg label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .mode { --n: 2; margin-left: auto; }
+.mode label { padding-inline: 6px; }
 .likes { --n: 4; }
 
 /* Panels: only the one for the selected mode is shown */
@@ -354,15 +375,15 @@ option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
 .chips label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .chips .empty { color: var(--muted); font-size: 12px; }
 
-/* Settings: a popover above the gear, aligned to its right edge */
+/* Settings: a popover under the gear, aligned to its right edge */
 #settings {
   position-anchor: --settings;
-  bottom: calc(anchor(top) + 6px);
+  top: calc(anchor(bottom) + 6px);
   right: anchor(right);
   left: auto;
   width: 230px;
   padding: 6px;
-  transform-origin: bottom right;
+  transform-origin: top right;
 }
 #settings .eyebrow { margin: 4px 8px 4px; }
 .toggle {
@@ -421,9 +442,8 @@ option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
 #count { height: 1lh; margin: 0 0 10px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #count strong { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
 
-.actions { display: flex; gap: 8px; }
 .primary {
-  flex: 1;
+  width: 100%;
   height: 38px;
   border: 0;
   border-radius: 10px;
@@ -436,24 +456,6 @@ option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
 }
 .primary:active:not(:disabled) { transform: scale(0.97); }
 .primary:disabled { opacity: 0.4; cursor: default; }
-.icon-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  anchor-name: --settings;
-  transition: color 120ms ease, border-color 120ms ease;
-}
-.icon-button svg { transition: rotate 250ms var(--ease-out); }
-body:has(#settings:popover-open) .icon-button { color: var(--fg); border-color: var(--accent); }
-body:has(#settings:popover-open) .icon-button svg { rotate: 45deg; }
 
 @media (hover: hover) and (pointer: fine) {
   .seg label:hover:not(:has(:checked)) { color: var(--fg); }
@@ -461,7 +463,7 @@ body:has(#settings:popover-open) .icon-button svg { rotate: 45deg; }
   .chips label:hover:not(:has(:checked)) { border-color: var(--muted); }
   .field:hover { border-color: color-mix(in srgb, var(--muted) 50%, var(--border)); }
   .primary:hover:not(:disabled) { opacity: 0.9; }
-  .icon-button:hover { color: var(--fg); }
+  .icon-button:hover { color: var(--fg); background: var(--surface); }
   .toggle:hover { background: var(--hover); }
 }
 
