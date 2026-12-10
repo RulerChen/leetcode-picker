@@ -386,7 +386,6 @@ option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
   padding: 6px;
   transform-origin: top right;
 }
-#settings .eyebrow { margin: 4px 8px 4px; }
 .toggle {
   display: flex;
   align-items: center;
