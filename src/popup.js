@@ -108,16 +108,9 @@ function render() {
   if (state.filters.mode === 'rating') renderRating();
   else renderLevels();
   const { block, list } = candidates();
-  const count = $('count');
-  count.title = block ?? '';
-  if (block) {
-    count.textContent = block;
-  } else {
-    const n = document.createElement('strong');
-    n.textContent = list.length;
-    count.replaceChildren(n, ` problem${list.length === 1 ? '' : 's'} match`);
-  }
-  $('pick').disabled = Boolean(block) || list.length === 0;
+  const button = $('pick');
+  button.textContent = block ?? `Pick a problem (${list.length})`;
+  button.disabled = Boolean(block) || list.length === 0;
 }
 
 function renderSummaries() {
