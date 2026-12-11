@@ -11,6 +11,8 @@ let hidden = new Set();
 let revealed = new Set();
 let lastPath = null;
 const covers = new Map();
+// Elements a click toggles, mapped to their problem: covers reveal it, revealed labels and the badge cover it again.
+let toggles = new Map();
 const badge = document.createElement('span');
 badge.title = 'Contest rating';
 
@@ -39,18 +41,28 @@ function problemOf(el) {
   return null;
 }
 
-// Covers sit inside problem rows, which are links, so a click must not reach the row.
 function makeCover() {
   const cover = document.createElement('span');
   cover.textContent = BLANK;
-  cover.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    revealed.add(cover.dataset.key);
-    apply();
-  });
   return cover;
 }
+
+// Capture on document runs before React and link navigation, since problem rows are links.
+document.addEventListener(
+  'click',
+  (e) => {
+    for (let el = e.target; el instanceof Element; el = el.parentElement) {
+      const key = toggles.get(el);
+      if (key === undefined) continue;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!revealed.delete(key)) revealed.add(key);
+      apply();
+      return;
+    }
+  },
+  true,
+);
 
 // Runs on every DOM mutation, so it writes only what differs, which also keeps it from re-triggering itself.
 function apply() {
@@ -65,10 +77,13 @@ function apply() {
 
   // Covered labels, keyed by the problem they belong to so a reveal survives React reusing the element.
   const covered = new Map();
+  const next = new Map();
   if (settings.hideDifficulty) {
     for (const [el, p] of labels) {
       const key = el === own ? slug : p;
-      if (key && !revealed.has(key)) covered.set(el, key);
+      if (!key) continue;
+      if (!revealed.has(key)) covered.set(el, key);
+      else next.set(el === own && rate ? badge : el, key);
     }
   }
   const showBadge = rate && own && !covered.has(own);
@@ -93,7 +108,9 @@ function apply() {
     cover.dataset.key = key;
     cover.title = el === own && rate ? 'Click to show the rating' : 'Click to show the difficulty';
     if (el.nextSibling !== cover) el.after(cover);
+    next.set(cover, key);
   }
+  toggles = next;
 
   if (!showBadge) {
     badge.remove();
