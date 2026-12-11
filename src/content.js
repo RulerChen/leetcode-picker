@@ -1,22 +1,18 @@
-// Applies the popup's settings on leetcode.com: hide difficulty labels, show the contest rating in place of the problem page's label.
+// Applies the popup's settings on leetcode.com: cover difficulty labels until clicked, show the contest rating in place of the problem page's label.
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
-const NEUTRAL =
-  'display:inline-flex;align-items:center;padding:4px 8px;border-radius:9999px;' +
-  'background:rgb(128 128 128 / 0.15);font-size:12px;line-height:16px;white-space:nowrap';
+// Em spaces give every cover the same width, so its size does not hint at the difficulty.
+const BLANK = '   ';
+const COVER = 'background:rgb(128 128 128 / 0.3);border-radius:9999px;cursor:pointer;user-select:none';
 
 let settings = {};
 let ratings = {};
 let hidden = new Set();
-let revealed = null;
+let revealed = new Set();
+let lastPath = null;
+const covers = new Map();
 const badge = document.createElement('span');
-// With hide difficulty on, clicking the rating shows or hides the difficulty color for this problem.
-badge.addEventListener('click', () => {
-  if (!settings.hideDifficulty) return;
-  const slug = slugOf(location.pathname);
-  revealed = revealed === slug ? null : slug;
-  apply();
-});
+badge.title = 'Contest rating';
 
 const slugOf = (path) => path.match(/^\/problems\/([^/]+)/)?.[1];
 
@@ -43,34 +39,68 @@ function problemOf(el) {
   return null;
 }
 
+// Covers sit inside problem rows, which are links, so a click must not reach the row.
+function makeCover() {
+  const cover = document.createElement('span');
+  cover.textContent = BLANK;
+  cover.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    revealed.add(cover.dataset.key);
+    apply();
+  });
+  return cover;
+}
+
 // Runs on every DOM mutation, so it writes only what differs, which also keeps it from re-triggering itself.
 function apply() {
+  if (location.pathname !== lastPath) {
+    lastPath = location.pathname;
+    revealed.clear();
+  }
   const slug = slugOf(location.pathname);
-  if (revealed !== slug) revealed = null;
   const rate = Boolean(slug && settings.showRating);
   const labels = settings.hideDifficulty || rate ? findLabels().map((el) => [el, problemOf(el)]) : [];
   const own = slug ? labels.find(([, p]) => p === slug || p === null)?.[0] : undefined;
 
-  const hide = new Set(settings.hideDifficulty ? labels.filter(([el, p]) => p || el === own).map(([el]) => el) : []);
-  if (rate && own) hide.add(own);
+  // Covered labels, keyed by the problem they belong to so a reveal survives React reusing the element.
+  const covered = new Map();
+  if (settings.hideDifficulty) {
+    for (const [el, p] of labels) {
+      const key = el === own ? slug : p;
+      if (key && !revealed.has(key)) covered.set(el, key);
+    }
+  }
+  const showBadge = rate && own && !covered.has(own);
+
+  const hide = new Set(covered.keys());
+  if (showBadge) hide.add(own);
   for (const el of hidden) if (!hide.has(el)) el.style.removeProperty('display');
   for (const el of hide) if (el.style.getPropertyValue('display') !== 'none') el.style.setProperty('display', 'none', 'important');
   hidden = hide;
 
-  if (!rate || !own) {
+  for (const [el, cover] of covers) {
+    if (covered.has(el)) continue;
+    cover.remove();
+    covers.delete(el);
+  }
+  for (const [el, key] of covered) {
+    let cover = covers.get(el);
+    if (!cover) covers.set(el, (cover = makeCover()));
+    // The label's classes give the cover its size; the inline style hides its color.
+    if (cover.className !== el.className) cover.className = el.className;
+    if (!cover.style.cssText) cover.style.cssText = COVER;
+    cover.dataset.key = key;
+    cover.title = el === own && rate ? 'Click to show the rating' : 'Click to show the difficulty';
+    if (el.nextSibling !== cover) el.after(cover);
+  }
+
+  if (!showBadge) {
     badge.remove();
     return;
   }
-  // The label's classes keep its difficulty color; with hide difficulty on, the pill stays neutral until clicked.
-  const clickable = Boolean(settings.hideDifficulty);
-  const neutral = clickable && revealed !== slug;
-  const look = `${clickable}|${neutral ? '' : own.className}`;
-  if (badge.dataset.look !== look) {
-    badge.dataset.look = look;
-    badge.className = neutral ? '' : own.className;
-    badge.style.cssText = [neutral && NEUTRAL, clickable && 'cursor:pointer'].filter(Boolean).join(';');
-    badge.title = clickable ? `Contest rating. Click to ${neutral ? 'show' : 'hide'} the difficulty.` : 'Contest rating';
-  }
+  // The label's classes keep its difficulty color.
+  if (badge.className !== own.className) badge.className = own.className;
   const text = String(ratings[slug] ?? 'N/A');
   if (badge.textContent !== text) badge.textContent = text;
   if (own.nextSibling !== badge) own.after(badge);
@@ -86,7 +116,7 @@ chrome.storage.local.onChanged.addListener((changes) => {
   if (!changes.settings && !changes.ratings) return;
   if (changes.settings) {
     settings = changes.settings.newValue ?? {};
-    revealed = null;
+    revealed.clear();
   }
   if (changes.ratings) ratings = changes.ratings.newValue?.data ?? {};
   apply();

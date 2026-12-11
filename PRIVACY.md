@@ -16,7 +16,7 @@ The developer receives none of your data.
   It keeps the yes or no answer in `chrome.storage.local` for 5 minutes.
 - **The current tab's address.** When you pick a problem, the popup checks whether the active tab is on leetcode.com
   so it can open the problem there. The address is not stored.
-- **leetcode.com pages.** Only when you turn on a setting under the gear button, a script on leetcode.com finds the difficulty labels on problem pages and problem lists to hide them, or to show the contest rating in place of the problem page's label. It reads only those labels and the problem links next to them, and sends nothing anywhere.
+- **leetcode.com pages.** Only when you turn on a setting under the gear button, a script on leetcode.com finds the difficulty labels on problem pages and problem lists to cover them until you click, or to show the contest rating in place of the problem page's label. It reads only those labels and the problem links next to them, and sends nothing anywhere.
 - **Your filter and display settings**, kept in `chrome.storage.local` so the popup reopens the way you left it.
 
 All of this stays on your device. Removing the extension deletes it.
