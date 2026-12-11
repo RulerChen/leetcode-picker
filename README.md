@@ -25,9 +25,8 @@ You can install the extension from the [Chrome Web Store](https://chromewebstore
 
 - Pick by contest rating range or by difficulty.
 - Filter by topic, company, solve status and minimum likes.
-- Settings (gear button) for leetcode.com problem pages and lists:
-  - Show the contest rating in place of the difficulty, or N/A in the difficulty color when there is none.
-  - Hide the difficulty behind a blank pill. Click it to see the difficulty or rating, click again to cover it.
+- Show the contest rating in place of the difficulty.
+- Hide the difficulty to let you focus on the problem itself.
 
 ## Data
 
