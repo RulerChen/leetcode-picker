@@ -1,17 +1,18 @@
-// Applies the popup's settings on leetcode.com: cover difficulty labels until clicked, show the contest rating in place of the problem page's label.
+// Applies the popup's settings on leetcode.com: blank out difficulty labels until clicked, show the contest rating in place of the problem page's label.
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
-// Em spaces give every cover the same width, so its size does not hint at the difficulty.
-const BLANK = '   ';
-const COVER = 'background:rgb(128 128 128 / 0.3);border-radius:9999px;cursor:pointer;user-select:none';
+// Values are written the way getPropertyValue returns them, so unchanged styles are not rewritten.
+const BLANKED = { color: 'transparent', 'background-color': 'rgba(128, 128, 128, 0.3)', 'border-radius': '9999px', cursor: 'pointer', 'user-select': 'none' };
+const CLICKABLE = { cursor: 'pointer' };
+const HIDDEN = { display: 'none' };
 
 let settings = {};
 let ratings = {};
-let hidden = new Set();
 let revealed = new Set();
 let lastPath = null;
-const covers = new Map();
-// Elements a click toggles, mapped to their problem: covers reveal it, revealed labels and the badge cover it again.
+// Inline styles this script put on LeetCode's labels, one style object per label.
+let styled = new Map();
+// Elements a click toggles, mapped to their problem: blanked labels reveal it, revealed labels and the badge blank it again.
 let toggles = new Map();
 const badge = document.createElement('span');
 badge.title = 'Contest rating';
@@ -41,12 +42,6 @@ function problemOf(el) {
   return null;
 }
 
-function makeCover() {
-  const cover = document.createElement('span');
-  cover.textContent = BLANK;
-  return cover;
-}
-
 // Capture on document runs before React and link navigation, since problem rows are links.
 document.addEventListener(
   'click',
@@ -64,6 +59,19 @@ document.addEventListener(
   true,
 );
 
+function restyle(next) {
+  for (const [el, style] of styled) {
+    if (next.get(el) === style) continue;
+    for (const prop of Object.keys(style)) el.style.removeProperty(prop);
+  }
+  for (const [el, style] of next) {
+    for (const [prop, value] of Object.entries(style)) {
+      if (el.style.getPropertyValue(prop) !== value) el.style.setProperty(prop, value, 'important');
+    }
+  }
+  styled = next;
+}
+
 // Runs on every DOM mutation, so it writes only what differs, which also keeps it from re-triggering itself.
 function apply() {
   if (location.pathname !== lastPath) {
@@ -75,42 +83,22 @@ function apply() {
   const labels = settings.hideDifficulty || rate ? findLabels().map((el) => [el, problemOf(el)]) : [];
   const own = slug ? labels.find(([, p]) => p === slug || p === null)?.[0] : undefined;
 
-  // Covered labels, keyed by the problem they belong to so a reveal survives React reusing the element.
-  const covered = new Map();
+  // Keyed by problem slug, so a reveal survives React reusing the element for another row.
   const next = new Map();
+  const nextToggles = new Map();
   if (settings.hideDifficulty) {
     for (const [el, p] of labels) {
       const key = el === own ? slug : p;
       if (!key) continue;
-      if (!revealed.has(key)) covered.set(el, key);
-      else next.set(el === own && rate ? badge : el, key);
+      const shown = revealed.has(key);
+      next.set(el, shown ? CLICKABLE : BLANKED);
+      nextToggles.set(shown && el === own && rate ? badge : el, key);
     }
   }
-  const showBadge = rate && own && !covered.has(own);
-
-  const hide = new Set(covered.keys());
-  if (showBadge) hide.add(own);
-  for (const el of hidden) if (!hide.has(el)) el.style.removeProperty('display');
-  for (const el of hide) if (el.style.getPropertyValue('display') !== 'none') el.style.setProperty('display', 'none', 'important');
-  hidden = hide;
-
-  for (const [el, cover] of covers) {
-    if (covered.has(el)) continue;
-    cover.remove();
-    covers.delete(el);
-  }
-  for (const [el, key] of covered) {
-    let cover = covers.get(el);
-    if (!cover) covers.set(el, (cover = makeCover()));
-    // The label's classes give the cover its size; the inline style hides its color.
-    if (cover.className !== el.className) cover.className = el.className;
-    if (!cover.style.cssText) cover.style.cssText = COVER;
-    cover.dataset.key = key;
-    cover.title = el === own && rate ? 'Click to show the rating' : 'Click to show the difficulty';
-    if (el.nextSibling !== cover) el.after(cover);
-    next.set(cover, key);
-  }
-  toggles = next;
+  const showBadge = rate && own && next.get(own) !== BLANKED;
+  if (showBadge) next.set(own, HIDDEN);
+  restyle(next);
+  toggles = nextToggles;
 
   if (!showBadge) {
     badge.remove();
@@ -118,6 +106,8 @@ function apply() {
   }
   // The label's classes keep its difficulty color.
   if (badge.className !== own.className) badge.className = own.className;
+  const cursor = settings.hideDifficulty ? 'pointer' : '';
+  if (badge.style.cursor !== cursor) badge.style.cursor = cursor;
   const text = String(ratings[slug] ?? 'N/A');
   if (badge.textContent !== text) badge.textContent = text;
   if (own.nextSibling !== badge) own.after(badge);
