@@ -8,6 +8,9 @@ Chrome extension that picks a random LeetCode problem.
 <div align="center">
   <img src="store/screenshot-2-company.png" width="75%" alt="Pick by difficulty and company">
 </div>
+<div align="center">
+  <img src="store/screenshot-3-settings.png" width="75%" alt="Ratings in place of difficulty on LeetCode">
+</div>
 
 ## Install
 
@@ -22,7 +25,9 @@ You can install the extension from the [Chrome Web Store](https://chromewebstore
 
 - Pick by contest rating range or by difficulty.
 - Filter by topic, company, solve status and minimum likes.
-- Show or ignore the problems difficulty and rating in the result.
+- Settings (gear button) for leetcode.com problem pages and lists:
+  - Show the contest rating in place of the difficulty, or N/A in the difficulty color when there is none.
+  - Hide the difficulty behind a blank pill. Click it to see the difficulty or rating, click again to cover it.
 
 ## Data
 
