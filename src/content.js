@@ -2,7 +2,19 @@
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
 // Values are written the way getPropertyValue returns them, so unchanged styles are not rewritten.
-const BLANKED = { color: 'transparent', 'background-color': 'rgba(128, 128, 128, 0.3)', 'border-radius': '9999px', cursor: 'pointer', 'user-select': 'none' };
+// A fixed content width keeps the label's height and padding but does not hint at the difficulty's length.
+const BLANKED = {
+  display: 'inline-block',
+  'box-sizing': 'content-box',
+  width: '3em',
+  overflow: 'hidden',
+  'white-space': 'nowrap',
+  color: 'transparent',
+  'background-color': 'rgba(128, 128, 128, 0.3)',
+  'border-radius': '9999px',
+  cursor: 'pointer',
+  'user-select': 'none',
+};
 const CLICKABLE = { cursor: 'pointer' };
 const HIDDEN = { display: 'none' };
 
@@ -25,6 +37,7 @@ function findLabels() {
   if (!document.body) return found;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node; (node = walker.nextNode()); ) {
+    if (node.length > 16) continue;
     const text = node.data.trim();
     if (LEVELS.has(text) && node.parentElement.textContent.trim() === text) found.push(node.parentElement);
   }
@@ -59,20 +72,21 @@ document.addEventListener(
   true,
 );
 
+// Each style's first property is checked as a sentinel, which also catches React rewriting the style attribute.
 function restyle(next) {
   for (const [el, style] of styled) {
     if (next.get(el) === style) continue;
     for (const prop of Object.keys(style)) el.style.removeProperty(prop);
   }
   for (const [el, style] of next) {
-    for (const [prop, value] of Object.entries(style)) {
-      if (el.style.getPropertyValue(prop) !== value) el.style.setProperty(prop, value, 'important');
-    }
+    const [prop, value] = Object.entries(style)[0];
+    if (el.style.getPropertyValue(prop) === value) continue;
+    for (const [p, v] of Object.entries(style)) el.style.setProperty(p, v, 'important');
   }
   styled = next;
 }
 
-// Runs on every DOM mutation, so it writes only what differs, which also keeps it from re-triggering itself.
+// Writes only what differs, so its own changes do not schedule it again.
 function apply() {
   if (location.pathname !== lastPath) {
     lastPath = location.pathname;
@@ -128,4 +142,16 @@ chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.ratings) ratings = changes.ratings.newValue?.data ?? {};
   apply();
 });
-new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+// Page loads fire hundreds of mutation batches; one scan per frame, still before paint, is enough.
+let queued = false;
+const inEditor = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest('.monaco-editor');
+function schedule(records) {
+  // The code editor rewrites its DOM on load and on every keystroke, and never holds a difficulty label.
+  if (queued || records.every((r) => inEditor(r.target))) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    apply();
+  });
+}
+new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
