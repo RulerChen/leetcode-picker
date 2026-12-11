@@ -8,8 +8,15 @@ const NEUTRAL =
 let settings = {};
 let ratings = {};
 let hidden = new Set();
+let revealed = null;
 const badge = document.createElement('span');
-badge.title = 'Contest rating';
+// With hide difficulty on, clicking the rating shows or hides the difficulty color for this problem.
+badge.addEventListener('click', () => {
+  if (!settings.hideDifficulty) return;
+  const slug = slugOf(location.pathname);
+  revealed = revealed === slug ? null : slug;
+  apply();
+});
 
 const slugOf = (path) => path.match(/^\/problems\/([^/]+)/)?.[1];
 
@@ -39,6 +46,7 @@ function problemOf(el) {
 // Runs on every DOM mutation, so it writes only what differs, which also keeps it from re-triggering itself.
 function apply() {
   const slug = slugOf(location.pathname);
+  if (revealed !== slug) revealed = null;
   const rate = Boolean(slug && settings.showRating);
   const labels = settings.hideDifficulty || rate ? findLabels().map((el) => [el, problemOf(el)]) : [];
   const own = slug ? labels.find(([, p]) => p === slug || p === null)?.[0] : undefined;
@@ -53,12 +61,15 @@ function apply() {
     badge.remove();
     return;
   }
-  // The label's classes keep its difficulty color; with hide difficulty on, a neutral pill gives nothing away.
-  const look = settings.hideDifficulty ? 'neutral' : own.className;
+  // The label's classes keep its difficulty color; with hide difficulty on, the pill stays neutral until clicked.
+  const clickable = Boolean(settings.hideDifficulty);
+  const neutral = clickable && revealed !== slug;
+  const look = `${clickable}|${neutral ? '' : own.className}`;
   if (badge.dataset.look !== look) {
     badge.dataset.look = look;
-    badge.className = settings.hideDifficulty ? '' : own.className;
-    badge.style.cssText = settings.hideDifficulty ? NEUTRAL : '';
+    badge.className = neutral ? '' : own.className;
+    badge.style.cssText = [neutral && NEUTRAL, clickable && 'cursor:pointer'].filter(Boolean).join(';');
+    badge.title = clickable ? `Contest rating. Click to ${neutral ? 'show' : 'hide'} the difficulty.` : 'Contest rating';
   }
   const text = String(ratings[slug] ?? 'N/A');
   if (badge.textContent !== text) badge.textContent = text;
@@ -73,7 +84,10 @@ chrome.storage.local.get(['settings', 'ratings']).then((v) => {
 });
 chrome.storage.local.onChanged.addListener((changes) => {
   if (!changes.settings && !changes.ratings) return;
-  if (changes.settings) settings = changes.settings.newValue ?? {};
+  if (changes.settings) {
+    settings = changes.settings.newValue ?? {};
+    revealed = null;
+  }
   if (changes.ratings) ratings = changes.ratings.newValue?.data ?? {};
   apply();
 });
