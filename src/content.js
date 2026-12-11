@@ -1,4 +1,4 @@
-// Applies the popup's settings on leetcode.com: blank out difficulty labels until clicked, show the contest rating in place of the problem page's label.
+// Applies the popup's settings on leetcode.com: blank out difficulty labels until clicked, show contest ratings in their place.
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
 // Values are written the way getPropertyValue returns them, so unchanged styles are not rewritten.
@@ -24,10 +24,10 @@ let revealed = new Set();
 let lastPath = null;
 // Inline styles this script put on LeetCode's labels, one style object per label.
 let styled = new Map();
-// Elements a click toggles, mapped to their problem: blanked labels reveal it, revealed labels and the badge blank it again.
+// Elements a click toggles, mapped to their problem: blanked labels reveal it, revealed labels and badges blank it again.
 let toggles = new Map();
-const badge = document.createElement('span');
-badge.title = 'Contest rating';
+// Rating badges shown in place of labels, keyed by label.
+let badges = new Map();
 
 const slugOf = (path) => path.match(/^\/problems\/([^/]+)/)?.[1];
 
@@ -92,39 +92,47 @@ function apply() {
     lastPath = location.pathname;
     revealed.clear();
   }
+  const { hideDifficulty, showRating } = settings;
   const slug = slugOf(location.pathname);
-  const rate = Boolean(slug && settings.showRating);
-  const labels = settings.hideDifficulty || rate ? findLabels().map((el) => [el, problemOf(el)]) : [];
+  const labels = hideDifficulty || showRating ? findLabels().map((el) => [el, problemOf(el)]) : [];
   const own = slug ? labels.find(([, p]) => p === slug || p === null)?.[0] : undefined;
 
   // Keyed by problem slug, so a reveal survives React reusing the element for another row.
   const next = new Map();
   const nextToggles = new Map();
-  if (settings.hideDifficulty) {
-    for (const [el, p] of labels) {
-      const key = el === own ? slug : p;
-      if (!key) continue;
-      const shown = revealed.has(key);
-      next.set(el, shown ? CLICKABLE : BLANKED);
-      nextToggles.set(shown && el === own && rate ? badge : el, key);
+  const nextBadges = new Map();
+  for (const [el, p] of labels) {
+    const key = el === own ? slug : p;
+    if (!key) continue;
+    if (hideDifficulty && !revealed.has(key)) {
+      next.set(el, BLANKED);
+      nextToggles.set(el, key);
+    } else if (showRating) {
+      next.set(el, HIDDEN);
+      const badge = badges.get(el) ?? document.createElement('span');
+      nextBadges.set(el, badge);
+      if (hideDifficulty) nextToggles.set(badge, key);
+      syncBadge(badge, el, key);
+    } else if (hideDifficulty) {
+      next.set(el, CLICKABLE);
+      nextToggles.set(el, key);
     }
   }
-  const showBadge = rate && own && next.get(own) !== BLANKED;
-  if (showBadge) next.set(own, HIDDEN);
+  for (const [el, badge] of badges) if (nextBadges.get(el) !== badge) badge.remove();
+  badges = nextBadges;
   restyle(next);
   toggles = nextToggles;
+}
 
-  if (!showBadge) {
-    badge.remove();
-    return;
-  }
-  // The label's classes keep its difficulty color.
-  if (badge.className !== own.className) badge.className = own.className;
+// The label's classes keep its difficulty color.
+function syncBadge(badge, label, key) {
+  if (badge.className !== label.className) badge.className = label.className;
   const cursor = settings.hideDifficulty ? 'pointer' : '';
   if (badge.style.cursor !== cursor) badge.style.cursor = cursor;
-  const text = String(ratings[slug] ?? 'N/A');
+  if (!badge.title) badge.title = 'Contest rating';
+  const text = String(ratings[key] ?? 'N/A');
   if (badge.textContent !== text) badge.textContent = text;
-  if (own.nextSibling !== badge) own.after(badge);
+  if (label.nextSibling !== badge) label.after(badge);
 }
 
 // Ratings come from the cache the popup keeps fresh (data.js getRatings, key 'ratings').
