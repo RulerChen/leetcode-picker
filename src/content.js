@@ -45,12 +45,16 @@ function findLabels() {
 }
 
 // The one problem linked from the label's nearest ancestor that links to any; null in filter menus and progress stats.
-function problemOf(el) {
+function problemOf(labels, i) {
+  const el = labels[i];
   const link = el.closest(LINK);
   if (link) return slugOf(link.pathname) ?? null;
   for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
     const slugs = new Set([...a.querySelectorAll(LINK)].map((l) => slugOf(l.pathname)));
-    if (slugs.size) return slugs.size === 1 ? ([...slugs][0] ?? null) : null;
+    if (!slugs.size) continue;
+    // An ancestor holding another label is a stats block or list; labels are in document order, so neighbors suffice.
+    if (a.contains(labels[i - 1]) || a.contains(labels[i + 1])) return null;
+    return slugs.size === 1 ? ([...slugs][0] ?? null) : null;
   }
   return null;
 }
@@ -94,7 +98,8 @@ function apply() {
   }
   const { hideDifficulty, showRating } = settings;
   const slug = slugOf(location.pathname);
-  const labels = hideDifficulty || showRating ? findLabels().map((el) => [el, problemOf(el)]) : [];
+  const found = hideDifficulty || showRating ? findLabels() : [];
+  const labels = found.map((el, i) => [el, problemOf(found, i)]);
   const own = slug ? labels.find(([, p]) => p === slug || p === null)?.[0] : undefined;
 
   // Keyed by problem slug, so a reveal survives React reusing the element for another row.
