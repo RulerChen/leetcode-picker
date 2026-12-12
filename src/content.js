@@ -46,17 +46,18 @@ function findLabels() {
   return found;
 }
 
-// The one problem linked from the label's nearest ancestor that links to any; null in filter menus and progress stats.
+// The label's row is its nearest ancestor holding any link; it names a problem only if every link there goes to that one problem.
 function problemOf(labels, i) {
   const el = labels[i];
   // A label inside any other link, such as a /project/ card, belongs to that link's target.
   const link = el.closest('a[href]');
   if (link) return link.matches(LINK) ? (slugOf(link.pathname) ?? null) : null;
   for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-    const slugs = new Set([...a.querySelectorAll(LINK)].map((l) => slugOf(l.pathname)));
-    if (!slugs.size) continue;
+    const links = a.querySelectorAll('a[href]');
+    if (!links.length) continue;
     // An ancestor holding another label is a stats block or list; labels are in document order, so neighbors suffice.
     if (a.contains(labels[i - 1]) || a.contains(labels[i + 1])) return null;
+    const slugs = new Set([...links].map((l) => (l.matches(LINK) ? slugOf(l.pathname) : null)));
     return slugs.size === 1 ? ([...slugs][0] ?? null) : null;
   }
   return null;
