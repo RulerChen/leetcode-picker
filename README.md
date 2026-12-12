@@ -26,7 +26,7 @@ You can install the extension from the [Chrome Web Store](https://chromewebstore
 - Pick by contest rating range or by difficulty.
 - Filter by topic, company, solve status and minimum likes.
 - Show the contest rating in place of the difficulty.
-- Hide the difficulty to let you focus on the problem itself.
+- Hide the difficulty on the problem set and problem pages to let you focus on the problem itself.
 
 ## Data
 

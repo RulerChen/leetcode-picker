@@ -1,6 +1,8 @@
 // Applies the popup's settings on leetcode.com: blank out difficulty labels until clicked, show contest ratings in their place.
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
+// Difficulty is hidden only on the problem set and problem pages; your own lists and study plans keep it.
+const HIDE_PAGES = /^\/(problemset|problems)(\/|$)/;
 // Values are written the way getPropertyValue returns them, so unchanged styles are not rewritten.
 // A fixed content width keeps the label's height and padding but does not hint at the difficulty's length.
 const BLANKED = {
@@ -96,7 +98,8 @@ function apply() {
     lastPath = location.pathname;
     revealed.clear();
   }
-  const { hideDifficulty, showRating } = settings;
+  const { showRating } = settings;
+  const hideDifficulty = settings.hideDifficulty && HIDE_PAGES.test(location.pathname);
   const slug = slugOf(location.pathname);
   const found = hideDifficulty || showRating ? findLabels() : [];
   const labels = found.map((el, i) => [el, problemOf(found, i)]);
@@ -117,7 +120,7 @@ function apply() {
       const badge = badges.get(el) ?? document.createElement('span');
       nextBadges.set(el, badge);
       if (hideDifficulty) nextToggles.set(badge, key);
-      syncBadge(badge, el, key);
+      syncBadge(badge, el, key, hideDifficulty);
     } else if (hideDifficulty) {
       next.set(el, CLICKABLE);
       nextToggles.set(el, key);
@@ -130,9 +133,9 @@ function apply() {
 }
 
 // The label's classes keep its difficulty color.
-function syncBadge(badge, label, key) {
+function syncBadge(badge, label, key, clickable) {
   if (badge.className !== label.className) badge.className = label.className;
-  const cursor = settings.hideDifficulty ? 'pointer' : '';
+  const cursor = clickable ? 'pointer' : '';
   if (badge.style.cursor !== cursor) badge.style.cursor = cursor;
   if (!badge.title) badge.title = 'Contest rating';
   const text = String(ratings[key] ?? 'N/A');
