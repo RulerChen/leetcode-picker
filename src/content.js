@@ -49,8 +49,9 @@ function findLabels() {
 // The one problem linked from the label's nearest ancestor that links to any; null in filter menus and progress stats.
 function problemOf(labels, i) {
   const el = labels[i];
-  const link = el.closest(LINK);
-  if (link) return slugOf(link.pathname) ?? null;
+  // A label inside any other link, such as a /project/ card, belongs to that link's target.
+  const link = el.closest('a[href]');
+  if (link) return link.matches(LINK) ? (slugOf(link.pathname) ?? null) : null;
   for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
     const slugs = new Set([...a.querySelectorAll(LINK)].map((l) => slugOf(l.pathname)));
     if (!slugs.size) continue;
