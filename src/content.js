@@ -1,8 +1,8 @@
 // Applies the popup's settings on leetcode.com: blank out difficulty labels until clicked, show contest ratings in their place.
 const LEVELS = new Set(['Easy', 'Medium', 'Hard', 'Med.']);
 const LINK = 'a[href*="/problems/"]';
-// Difficulty is hidden only on the problem set and problem pages; your own lists and study plans keep it.
-const HIDE_PAGES = /^\/(problemset|problems)(\/|$)/;
+// Difficulty is hidden only on the problem set, problem, study plan and problem list pages.
+const HIDE_PAGES = /^\/(problemset|problems|studyplan|problem-list)(\/|$)/;
 // Values are written the way getPropertyValue returns them, so unchanged styles are not rewritten.
 // A fixed content width keeps the label's height and padding but does not hint at the difficulty's length.
 const BLANKED = {
